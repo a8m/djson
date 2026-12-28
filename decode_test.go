@@ -253,3 +253,25 @@ func TestType(t *testing.T) {
 		})
 	}
 }
+
+func TestTruncatedTokens(t *testing.T) {
+	for name, input := range map[string]string{
+		"minus":    "[[[[[[[[[-",
+		"fraction": "[[[[[0.",
+		"escape":   `{"":{"":{"":{"":{"":{"\`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Decode([]byte(input)); err != ErrUnexpectedEOF {
+				t.Fatalf("Decode(%q) returned %v, want %v", input, err, ErrUnexpectedEOF)
+			}
+		})
+	}
+}
+
+func TestMissingDigit(t *testing.T) {
+	for _, input := range []string{"[-]", "[0.]"} {
+		if _, err := Decode([]byte(input)); err == nil {
+			t.Errorf("Decode(%q) succeeded, want an error", input)
+		}
+	}
+}

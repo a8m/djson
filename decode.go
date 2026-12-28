@@ -132,7 +132,10 @@ func (d *Decoder) any() (interface{}, error) {
 		return d.number()
 	case '-':
 		d.pos++
-		if c = d.data[d.pos]; c < '0' && c > '9' {
+		if d.pos >= d.end {
+			return nil, ErrUnexpectedEOF
+		}
+		if c = d.data[d.pos]; c < '0' || c > '9' {
 			return nil, d.error(c, "in negative numeric literal")
 		}
 		n, err := d.number()
@@ -220,6 +223,9 @@ scan:
 			return s, nil
 		case c == '\\':
 			d.pos++
+			if d.pos >= d.end {
+				return "", ErrUnexpectedEOF
+			}
 			unquote = true
 			switch c := d.data[d.pos]; c {
 			case 'u':
@@ -278,7 +284,10 @@ func (d *Decoder) number() (float64, error) {
 	if c == '.' {
 		d.pos++
 		isFloat = true
-		if c = d.data[d.pos]; c < '0' && c > '9' {
+		if d.pos >= d.end {
+			return 0, ErrUnexpectedEOF
+		}
+		if c = d.data[d.pos]; c < '0' || c > '9' {
 			return 0, d.error(c, "after decimal point in numeric literal")
 		}
 		for c = d.next(); '0' <= c && c <= '9'; {
